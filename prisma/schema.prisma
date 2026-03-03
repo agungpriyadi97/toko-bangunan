@@ -1,9 +1,6 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -13,20 +10,337 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
+// User profiles with role (admin/cashier)
+model Profile {
   id        String   @id @default(cuid())
   email     String   @unique
-  name      String?
+  name      String
+  role      String   @default("cashier") // admin, cashier
+  pin       String?  // Hashed PIN for admin verification
+  isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  transactions   Transaction[]      @relation("TransactionCashier")
+  stockMovements StockMovement[]
+  quotations     Quotation[]
+
+  @@map("profiles")
 }
 
-model Post {
+// Product categories
+model Category {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products Product[]
+
+  @@map("categories")
+}
+
+// Units of measurement
+model Unit {
+  id          String   @id @default(cuid())
+  name        String   @unique // pcs, kg, sak, m, m2, m3, liter, roll, box, batang, lembar, set, rit, dus
+  description String?
+  isBase      Boolean  @default(false) // Is this a base unit?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  productBaseUnits  Product[]          @relation("ProductBaseUnit")
+  productSellUnits  ProductUnit[]
+  serviceItems      ServiceItem[]
+  transactionItems  TransactionItem[]
+  quotationItems    QuotationItem[]
+
+  @@map("units")
+}
+
+// Products with base_stock_unit
+model Product {
+  id              String   @id @default(cuid())
+  sku             String   @unique
+  barcode         String?
+  name            String
+  description     String?
+  categoryId      String
+  baseStockUnitId String
+  isActive        Boolean  @default(true)
+  minStock        Float    @default(0)
+  imageUrl        String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  category         Category          @relation(fields: [categoryId], references: [id])
+  baseStockUnit    Unit              @relation("ProductBaseUnit", fields: [baseStockUnitId], references: [id])
+  sellUnits        ProductUnit[]
+  inventory        Inventory?
+  stockMovements   StockMovement[]
+  priceTiers       PriceTier[]
+  transactionItems TransactionItem[]
+  quotationItems   QuotationItem[]
+
+  @@map("products")
+}
+
+// Product sell units with conversion
+model ProductUnit {
+  id               String   @id @default(cuid())
+  productId        String
+  unitId           String
+  conversionToBase Float    @default(1) // How many base units = 1 sell unit
+  listPrice        Float    @default(0)
+  minPricePerSell  Float?   // Minimum price guardrail
+  minMarginPercent Float?   // Minimum margin percentage guardrail
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  product         Product           @relation(fields: [productId], references: [id])
+  unit            Unit              @relation(fields: [unitId], references: [id])
+  priceTiers      PriceTier[]
+  transactionItems TransactionItem[]
+  quotationItems  QuotationItem[]
+
+  @@unique([productId, unitId])
+  @@map("product_units")
+}
+
+// Inventory in base units
+model Inventory {
+  id           String   @id @default(cuid())
+  productId    String   @unique
+  quantityBase Float    @default(0) // Quantity in base units
+  updatedAt    DateTime @updatedAt
+
+  product Product @relation(fields: [productId], references: [id])
+
+  @@map("inventories")
+}
+
+// Stock movement history
+model StockMovement {
+  id              String   @id @default(cuid())
+  productId       String
+  quantityBase    Float    // Can be negative for outgoing
+  movementType    String   // in, out, adjustment, sale
+  referenceType   String?  // transaction, purchase, adjustment
+  referenceId     String?
+  notes           String?
+  userId          String
+  createdAt       DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id])
+  user    Profile @relation(fields: [userId], references: [id])
+
+  @@map("stock_movements")
+}
+
+// System settings
+model Setting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("settings")
+}
+
+// Price tiers for wholesale pricing
+model PriceTier {
+  id            String   @id @default(cuid())
+  productId     String
+  productUnitId String
+  minQty        Float    // Minimum quantity for this tier
+  maxQty        Float?   // Maximum quantity (null = no limit)
+  pricePerUnit  Float    // Price per sell unit at this tier
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  product     Product     @relation(fields: [productId], references: [id])
+  productUnit ProductUnit @relation(fields: [productUnitId], references: [id])
+
+  @@map("price_tiers")
+}
+
+// Service items (shipping, labor, etc.)
+model ServiceItem {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String?
+  unitId      String
+  basePrice   Float    @default(0)
+  minPrice    Float?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  unit             Unit              @relation(fields: [unitId], references: [id])
+  transactionItems TransactionItem[]
+  quotationItems   QuotationItem[]
+
+  @@map("service_items")
+}
+
+// Customers
+model Customer {
   id        String   @id @default(cuid())
-  title     String
-  content   String?
-  published Boolean  @default(false)
-  authorId  String
+  code      String   @unique
+  name      String
+  phone     String?
+  email     String?
+  address   String?
+  notes     String?
+  isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  transactions Transaction[]
+  quotations   Quotation[]
+
+  @@map("customers")
+}
+
+// Quotations/PO
+model Quotation {
+  id             String    @id @default(cuid())
+  quotationNo    String    @unique
+  customerId     String?
+  customerName   String    // Denormalized for quick display
+  status         String    @default("draft") // draft, sent, approved, rejected, converted
+  validUntil     DateTime?
+  notes          String?
+  subtotal       Float     @default(0)
+  discountAmount Float     @default(0)
+  taxAmount      Float     @default(0)
+  grandTotal     Float     @default(0)
+  createdById    String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  customer  Customer?       @relation(fields: [customerId], references: [id])
+  createdBy Profile         @relation(fields: [createdById], references: [id])
+  items     QuotationItem[]
+
+  @@map("quotations")
+}
+
+// Quotation items
+model QuotationItem {
+  id              String   @id @default(cuid())
+  quotationId     String
+  itemType        String   // product, service
+  productId       String?
+  serviceItemId   String?
+  productUnitId   String?
+  unitId          String
+  itemName        String   // Denormalized
+  sku             String?  // Denormalized
+  quantity        Float
+  unitPrice       Float
+  discountPercent Float    @default(0)
+  subtotal        Float
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  quotation   Quotation    @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  product     Product?     @relation(fields: [productId], references: [id])
+  serviceItem ServiceItem? @relation(fields: [serviceItemId], references: [id])
+  productUnit ProductUnit? @relation(fields: [productUnitId], references: [id])
+  unit        Unit         @relation(fields: [unitId], references: [id])
+
+  @@map("quotation_items")
+}
+
+// Transactions
+model Transaction {
+  id              String   @id @default(cuid())
+  transactionNo   String   @unique
+  customerId      String?
+  customerName    String?  // Denormalized
+  cashierId       String
+  status          String   @default("paid") // paid, partial, credit
+  subtotal        Float    @default(0)
+  discountAmount  Float    @default(0)
+  taxAmount       Float    @default(0)
+  roundingAmount  Float    @default(0)
+  grandTotal      Float    @default(0)
+  paidAmount      Float    @default(0)
+  remainingAmount Float    @default(0)
+  paymentMethod   String   // cash, transfer
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  customer Customer?         @relation(fields: [customerId], references: [id])
+  cashier  Profile           @relation("TransactionCashier", fields: [cashierId], references: [id])
+  items    TransactionItem[]
+  payments TransactionPayment[]
+
+  @@map("transactions")
+}
+
+// Transaction items
+model TransactionItem {
+  id              String   @id @default(cuid())
+  transactionId   String
+  itemType        String   // product, service
+  productId       String?
+  serviceItemId   String?
+  productUnitId   String?
+  unitId          String
+  itemName        String   // Denormalized
+  sku             String?  // Denormalized
+  quantity        Float
+  quantityBase    Float    // In base units for stock deduction
+  unitPrice       Float    // Original price
+  finalPrice      Float    // After override/discount
+  discountPercent Float    @default(0)
+  subtotal        Float
+  notes           String?
+  createdAt       DateTime @default(now())
+
+  transaction  Transaction  @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  product      Product?     @relation(fields: [productId], references: [id])
+  serviceItem  ServiceItem? @relation(fields: [serviceItemId], references: [id])
+  productUnit  ProductUnit? @relation(fields: [productUnitId], references: [id])
+  unit         Unit         @relation(fields: [unitId], references: [id])
+
+  @@map("transaction_items")
+}
+
+// Transaction payments (for AR tracking)
+model TransactionPayment {
+  id            String   @id @default(cuid())
+  transactionId String
+  amount        Float
+  paymentMethod String   // cash, transfer
+  referenceNo   String?  // Transfer reference
+  notes         String?
+  createdAt     DateTime @default(now())
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@map("transaction_payments")
+}
+
+// Idempotency keys for preventing double submission
+model IdempotencyKey {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  response  String   // JSON stringified response
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@map("idempotency_keys")
 }

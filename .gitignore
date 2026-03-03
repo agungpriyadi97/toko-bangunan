@@ -49,3 +49,10 @@ prompt
 server.log
 # Skills directory
 /skills/
+
+# Temporary folders
+/download/
+/upload/
+/db/
+agent-ctx/
+worklog.md
