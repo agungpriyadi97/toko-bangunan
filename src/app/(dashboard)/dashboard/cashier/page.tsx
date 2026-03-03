@@ -589,7 +589,7 @@ export default function CashierPOSPage() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-56px-1rem)] md:h-[calc(100vh-56px-2rem)] lg:h-[calc(100vh-56px-3rem)] lg:flex-row gap-3 md:gap-4">
+    <div className="flex flex-col h-[calc(100vh-56px-5rem)] md:h-[calc(100vh-56px-2rem)] lg:h-[calc(100vh-56px-3rem)] lg:flex-row gap-3 md:gap-4">
       {/* Product List */}
       <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
         <Tabs defaultValue="products" className="flex flex-col h-full">
@@ -1043,7 +1043,7 @@ export default function CashierPOSPage() {
       </Card>
 
       {/* Mobile Floating Cart Button */}
-      <div className="fixed bottom-20 left-3 right-3 md:hidden z-30">
+      <div className="fixed bottom-16 left-3 right-3 md:hidden z-30">
         <Sheet>
           <SheetTrigger asChild>
             <Button 
@@ -1059,7 +1059,7 @@ export default function CashierPOSPage() {
               )}
             </Button>
           </SheetTrigger>
-          <SheetContent side="bottom" className="h-[90vh] rounded-t-2xl p-0 flex flex-col">
+          <SheetContent side="bottom" className="h-[85vh] sm:h-[90vh] rounded-t-2xl p-0 flex flex-col max-h-[85vh] sm:max-h-[90vh]">
             <SheetHeader className="p-4 border-b">
               <SheetTitle className="flex items-center gap-2 text-left">
                 <ShoppingCart className="w-5 h-5" />
@@ -1179,14 +1179,14 @@ export default function CashierPOSPage() {
 
       {/* Variant Selection Dialog */}
       <Dialog open={variantDialogOpen} onOpenChange={setVariantDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
+        <DialogContent className="max-w-md max-h-[90vh] flex flex-col p-0">
+          <DialogHeader className="p-4 sm:p-6 pb-0 flex-shrink-0">
             <DialogTitle>Pilih Varian</DialogTitle>
             <DialogDescription>
               {selectedProductForVariant?.name} memiliki beberapa varian. Pilih varian yang ingin ditambahkan ke keranjang.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2 py-4 max-h-[60vh] overflow-y-auto">
+          <div className="space-y-2 p-4 sm:p-6 overflow-y-auto flex-1 min-h-0">
             {selectedProductForVariant?.variants.map(variant => {
               const stock = getStockForVariant(selectedProductForVariant, variant.id)
               const unit = getDefaultUnitForVariant(selectedProductForVariant, variant.id)
@@ -1228,24 +1228,28 @@ export default function CashierPOSPage() {
               )
             })}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => {
-              setVariantDialogOpen(false)
-              setSelectedProductForVariant(null)
-            }}>
+          <div className="p-4 sm:p-6 pt-2 border-t bg-white flex-shrink-0">
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setVariantDialogOpen(false)
+                setSelectedProductForVariant(null)
+              }}
+              className="w-full"
+            >
               Batal
             </Button>
-          </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
 
       {/* Payment Dialog */}
       <Dialog open={paymentDialogOpen} onOpenChange={setPaymentDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
+        <DialogContent className="max-w-md max-h-[90vh] flex flex-col p-0">
+          <DialogHeader className="p-4 sm:p-6 pb-0 flex-shrink-0">
             <DialogTitle>Pembayaran</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <div className="space-y-3 sm:space-y-4 p-4 sm:p-6 overflow-y-auto flex-1 min-h-0">
             <div className="p-4 bg-gray-50 rounded-lg">
               <div className="flex justify-between text-sm mb-1">
                 <span>Subtotal</span>
@@ -1496,26 +1500,38 @@ export default function CashierPOSPage() {
               </div>
             )}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPaymentDialogOpen(false)}>Batal</Button>
-            <Button onClick={handlePayment} disabled={submitting}>
-              {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              Proses Pembayaran
-            </Button>
-          </DialogFooter>
+          <div className="p-4 sm:p-6 pt-2 border-t bg-white flex-shrink-0">
+            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+              <Button 
+                variant="outline" 
+                onClick={() => setPaymentDialogOpen(false)}
+                className="flex-1 sm:flex-none order-2 sm:order-1"
+              >
+                Batal
+              </Button>
+              <Button 
+                onClick={handlePayment} 
+                disabled={submitting}
+                className="flex-1 order-1 sm:order-2"
+              >
+                {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                Proses Pembayaran
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
 
       {/* PIN Dialog */}
       <Dialog open={pinDialogOpen} onOpenChange={setPinDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
+        <DialogContent className="max-w-md max-h-[90vh] flex flex-col p-0">
+          <DialogHeader className="p-4 sm:p-6 pb-0 flex-shrink-0">
             <DialogTitle className="flex items-center gap-2">
               <AlertCircle className="w-5 h-5 text-yellow-500" />
               Override Harga - Perlu PIN Admin
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <div className="space-y-4 p-4 sm:p-6 overflow-y-auto flex-1 min-h-0">
             <div className="p-3 bg-yellow-50 rounded-lg">
               <p className="text-sm text-yellow-800">
                 Harga di bawah batas minimum. Masukkan PIN admin untuk menyetujui override.
@@ -1540,23 +1556,25 @@ export default function CashierPOSPage() {
             </div>
             {pinError && <p className="text-sm text-red-500">{pinError}</p>}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPinDialogOpen(false)}>Batal</Button>
-            <Button onClick={handlePinSubmit}>Verifikasi PIN</Button>
-          </DialogFooter>
+          <div className="p-4 sm:p-6 pt-2 border-t bg-white flex-shrink-0">
+            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+              <Button variant="outline" onClick={() => setPinDialogOpen(false)} className="flex-1 sm:flex-none">Batal</Button>
+              <Button onClick={handlePinSubmit} className="flex-1">Verifikasi PIN</Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
 
       {/* Result Dialog */}
       <Dialog open={resultDialogOpen} onOpenChange={setResultDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
+        <DialogContent className="max-w-md max-h-[90vh] flex flex-col p-0">
+          <DialogHeader className="p-4 sm:p-6 pb-0 flex-shrink-0">
             <DialogTitle className="text-green-600 flex items-center gap-2">
               <Check className="w-5 h-5" />
               Transaksi Berhasil
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <div className="space-y-4 p-4 sm:p-6 overflow-y-auto flex-1 min-h-0">
             <div className="text-center">
               <p className="text-sm text-gray-600">No. Invoice</p>
               <p className="text-2xl font-bold">{transactionResult?.invoice_no}</p>
@@ -1582,18 +1600,27 @@ export default function CashierPOSPage() {
               </div>
             )}
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setResultDialogOpen(false)}>
-              Transaksi Baru
-            </Button>
-            <Button onClick={() => {
-              if (transactionResult?.transaction_id) {
-                window.open(`/dashboard/cashier/receipt/${transactionResult.transaction_id}`, '_blank')
-              }
-            }}>
-              Cetak Struk
-            </Button>
-          </DialogFooter>
+          <div className="p-4 sm:p-6 pt-2 border-t bg-white flex-shrink-0">
+            <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+              <Button 
+                variant="outline" 
+                onClick={() => setResultDialogOpen(false)}
+                className="flex-1 sm:flex-none"
+              >
+                Transaksi Baru
+              </Button>
+              <Button 
+                onClick={() => {
+                  if (transactionResult?.transaction_id) {
+                    window.open(`/dashboard/cashier/receipt/${transactionResult.transaction_id}`, '_blank')
+                  }
+                }}
+                className="flex-1"
+              >
+                Cetak Struk
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
