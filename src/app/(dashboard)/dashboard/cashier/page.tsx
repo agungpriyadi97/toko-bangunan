@@ -1193,7 +1193,7 @@ export default function CashierPOSPage() {
               </div>
             </div>
 
-            {paymentState === 'partial' && (
+            {paymentMethod === 'cash' && paymentState === 'partial' && (
               <div className="space-y-2 p-3 bg-yellow-50 rounded-lg">
                 <Label>Jumlah Bayar Sekarang</Label>
                 <Input
@@ -1218,7 +1218,7 @@ export default function CashierPOSPage() {
               </div>
             )}
 
-            {paymentState === 'credit' && (
+            {paymentMethod === 'cash' && paymentState === 'credit' && (
               <div className="space-y-2 p-3 bg-red-50 rounded-lg">
                 <p className="text-sm text-red-700">
                   <strong>Tempo:</strong> Seluruh tagihan {formatRupiah(grandTotal)} dicatat sebagai piutang.
@@ -1243,7 +1243,51 @@ export default function CashierPOSPage() {
               </div>
             )}
 
-            {paymentMethod === 'transfer' && (
+            {paymentMethod === 'transfer' && paymentState === 'paid' && (
+              <div className="space-y-2 p-3 bg-blue-50 rounded-lg">
+                <p className="text-sm text-blue-800">
+                  <strong>Jumlah Transfer:</strong> {formatRupiah(grandTotal)}
+                </p>
+                <p className="text-xs text-blue-600">
+                  Pastikan customer sudah mentransfer jumlah di atas sebelum memproses.
+                </p>
+              </div>
+            )}
+
+            {paymentMethod === 'transfer' && paymentState === 'partial' && (
+              <div className="space-y-3 p-3 bg-blue-50 rounded-lg">
+                <div className="space-y-2">
+                  <Label>Jumlah yang Ditransfer Customer</Label>
+                  <Input
+                    type="number"
+                    value={paidAmount || ''}
+                    onChange={(e) => setPaidAmount(Number(e.target.value))}
+                    placeholder={`Maks: ${formatRupiah(grandTotal - 1)}`}
+                    max={grandTotal - 1}
+                    min={1}
+                  />
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">Sisa piutang:</span>
+                    <span className="font-medium text-yellow-700">
+                      {formatRupiah(grandTotal - (paidAmount || 0))}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {paymentMethod === 'transfer' && paymentState === 'credit' && (
+              <div className="space-y-2 p-3 bg-red-50 rounded-lg">
+                <p className="text-sm text-red-700">
+                  <strong>Tempo:</strong> Seluruh tagihan {formatRupiah(grandTotal)} dicatat sebagai piutang.
+                </p>
+                <p className="text-xs text-red-600">
+                  Tidak ada pembayaran transfer saat ini.
+                </p>
+              </div>
+            )}
+
+            {paymentMethod === 'transfer' && (paymentState === 'paid' || paymentState === 'partial') && (
               <div className="space-y-3 p-3 bg-blue-50 rounded-lg">
                 <div className="space-y-2">
                   <Label>Referensi Transfer (opsional)</Label>
