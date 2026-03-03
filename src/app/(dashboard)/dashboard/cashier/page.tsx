@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger, SheetFooter } from '@/components/ui/sheet'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { 
@@ -588,35 +589,35 @@ export default function CashierPOSPage() {
   }
 
   return (
-    <div className="h-[calc(100vh-120px)] flex flex-col md:flex-row gap-4">
+    <div className="flex flex-col h-[calc(100vh-56px-1rem)] md:h-[calc(100vh-56px-2rem)] lg:h-[calc(100vh-56px-3rem)] lg:flex-row gap-3 md:gap-4">
       {/* Product List */}
-      <div className="flex-1 flex flex-col min-h-0">
+      <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
         <Tabs defaultValue="products" className="flex flex-col h-full">
-          <div className="flex items-center gap-4 pb-4">
-            <TabsList className="flex-shrink-0">
-              <TabsTrigger value="products">
-                <Package className="w-4 h-4 mr-2" />
-                Produk
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 pb-3 sm:pb-4">
+            <TabsList className="flex-shrink-0 self-start">
+              <TabsTrigger value="products" className="text-xs sm:text-sm px-2 sm:px-4">
+                <Package className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Produk</span>
               </TabsTrigger>
-              <TabsTrigger value="services">
-                <Wrench className="w-4 h-4 mr-2" />
-                Jasa
+              <TabsTrigger value="services" className="text-xs sm:text-sm px-2 sm:px-4">
+                <Wrench className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Jasa</span>
               </TabsTrigger>
             </TabsList>
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <Input
-                placeholder="Cari produk, SKU, barcode, atau varian..."
+                placeholder="Cari produk, SKU, barcode..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-10"
+                className="pl-10 h-9 sm:h-10 text-sm"
               />
             </div>
           </div>
 
           <TabsContent value="products" className="flex-1 min-h-0 mt-0">
-            <ScrollArea className="h-full">
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 pr-4">
+            <ScrollArea className="h-full -mx-3 px-3 sm:mx-0 sm:px-0">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3 pr-0 sm:pr-4">
                 {filteredProducts.map(product => {
                   const hasVar = hasVariants(product)
                   // For products without variants, show base inventory
@@ -627,12 +628,12 @@ export default function CashierPOSPage() {
                   return (
                     <Card 
                       key={product.id} 
-                      className={`cursor-pointer hover:shadow-md transition-shadow ${lowStock && !hasVar ? 'border-red-200' : ''}`}
+                      className={`cursor-pointer hover:shadow-md transition-all active:scale-[0.98] ${lowStock && !hasVar ? 'border-red-200' : ''}`}
                       onClick={() => handleProductClick(product)}
                     >
-                      <CardContent className="p-3">
+                      <CardContent className="p-2 sm:p-3">
                         <div className="flex items-start justify-between gap-1">
-                          <p className="font-medium text-sm truncate flex-1">{product.name}</p>
+                          <p className="font-medium text-xs sm:text-sm truncate flex-1">{product.name}</p>
                           {hasVar && (
                             <Badge variant="secondary" className="text-xs flex-shrink-0">
                               <Layers className="w-3 h-3 mr-1" />
@@ -709,8 +710,8 @@ export default function CashierPOSPage() {
         </Tabs>
       </div>
 
-      {/* Cart */}
-      <Card className="w-full md:w-[420px] flex flex-col">
+      {/* Cart - Desktop Sidebar */}
+      <Card className="hidden md:flex w-[380px] lg:w-[420px] flex-col">
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2">
             <ShoppingCart className="w-5 h-5" />
@@ -1040,6 +1041,141 @@ export default function CashierPOSPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Mobile Floating Cart Button */}
+      <div className="fixed bottom-20 left-3 right-3 md:hidden z-30">
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button 
+              className="w-full h-14 shadow-lg rounded-xl text-base"
+              size="lg"
+            >
+              <ShoppingCart className="w-5 h-5 mr-2" />
+              Keranjang ({cart.length})
+              {cart.length > 0 && (
+                <span className="ml-2 font-bold">
+                  • {formatRupiah(grandTotal)}
+                </span>
+              )}
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="bottom" className="h-[90vh] rounded-t-2xl p-0 flex flex-col">
+            <SheetHeader className="p-4 border-b">
+              <SheetTitle className="flex items-center gap-2 text-left">
+                <ShoppingCart className="w-5 h-5" />
+                Keranjang ({cart.length})
+              </SheetTitle>
+            </SheetHeader>
+            <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+              <ScrollArea className="flex-1">
+                <div className="p-4 space-y-3">
+                  {cart.length === 0 ? (
+                    <p className="text-center text-gray-500 py-8">
+                      Keranjang kosong. Klik produk untuk menambahkan.
+                    </p>
+                  ) : (
+                    cart.map((item, index) => {
+                      const { subtotal: itemSubtotal, discountAmount: itemDiscount, finalSubtotal: itemFinal } = calculateItemSubtotal(item)
+                      const displayName = item.variant_name 
+                        ? `${item.product_name} - ${item.variant_name}`
+                        : item.product_name || item.service_name
+
+                      return (
+                        <div key={item.id} className="border rounded-lg p-3 space-y-2">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1 min-w-0">
+                              <p className="font-medium text-sm truncate">{displayName}</p>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                {item.unit_name && <p className="text-xs text-gray-500">{item.unit_name}</p>}
+                                {item.variant_sku && (
+                                  <Badge variant="outline" className="text-xs">SKU: {item.variant_sku}</Badge>
+                                )}
+                              </div>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0"
+                              onClick={() => removeItem(index)}
+                            >
+                              <Trash2 className="w-4 h-4 text-red-500" />
+                            </Button>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" className="h-8 w-8 p-0" onClick={() => updateQuantity(index, item.qty_input - 0.5)}>
+                              <Minus className="w-3 h-3" />
+                            </Button>
+                            <Input
+                              type="number"
+                              value={item.qty_input}
+                              onChange={(e) => updateQuantity(index, Number(e.target.value))}
+                              className="h-8 w-16 text-center"
+                              min="0.01"
+                              step="0.01"
+                            />
+                            <Button variant="outline" size="sm" className="h-8 w-8 p-0" onClick={() => updateQuantity(index, item.qty_input + 0.5)}>
+                              <Plus className="w-3 h-3" />
+                            </Button>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <Label className="text-xs text-gray-500">Harga:</Label>
+                            <Input
+                              type="number"
+                              value={item.unit_price_final ?? item.recommended_price ?? ''}
+                              onChange={(e) => updatePrice(index, Number(e.target.value))}
+                              className="h-8 flex-1"
+                              min="0"
+                            />
+                            {item.price_mode === 'manual' && <Badge variant="secondary" className="text-xs">Manual</Badge>}
+                          </div>
+
+                          <div className="flex justify-between items-end pt-1">
+                            <div className="text-xs text-gray-500">
+                              {formatNumber(item.qty_input)} × {formatRupiah(item.unit_price_final ?? item.recommended_price ?? 0)}
+                            </div>
+                            <p className="text-sm font-bold text-primary">{formatRupiah(itemFinal)}</p>
+                          </div>
+                        </div>
+                      )
+                    })
+                  )}
+                </div>
+              </ScrollArea>
+              
+              <div className="p-4 border-t space-y-2 bg-white">
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600">Subtotal</span>
+                  <span>{formatRupiah(subtotal)}</span>
+                </div>
+                {totalDiscount > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-red-600">Diskon</span>
+                    <span className="text-red-600">- {formatRupiah(totalDiscount)}</span>
+                  </div>
+                )}
+                <Separator />
+                <div className="flex items-center justify-between">
+                  <span className="text-lg font-bold">Total</span>
+                  <span className="text-xl font-bold text-primary">{formatRupiah(grandTotal)}</span>
+                </div>
+                <SheetTrigger asChild>
+                  <Button 
+                    className="w-full" 
+                    size="lg"
+                    onClick={openPaymentDialog}
+                    disabled={cart.length === 0}
+                  >
+                    <CreditCard className="w-5 h-5 mr-2" />
+                    Bayar
+                  </Button>
+                </SheetTrigger>
+              </div>
+            </div>
+          </SheetContent>
+        </Sheet>
+      </div>
 
       {/* Variant Selection Dialog */}
       <Dialog open={variantDialogOpen} onOpenChange={setVariantDialogOpen}>
